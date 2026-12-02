@@ -1,0 +1,45 @@
+name: Lean build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Fetch Mathlib v4.3.0
+        run: |
+          lake update
+          lake exe cache get || echo "::warning::Mathlib cache unavailable, building Mathlib from source (slow)"
+
+      - name: Build
+        run: lake build
+
+      - name: Check file and axiom audit
+        run: |
+          lake env lean PQR_Phase2J.lean 2>&1 | tee check.log
+          if grep -qE "(^|: )error" check.log; then echo "::error::Lean reported errors"; exit 1; fi
+          if grep -q "sorryAx" check.log; then echo "::error::A proof depends on sorry"; exit 1; fi
+          echo "theorem declarations: $(grep -cE '^theorem ' PQR_Phase2J.lean)"
+          echo "axiom audits:         $(grep -c '#print axioms' PQR_Phase2J.lean)"
+          echo "audits with no axioms:       $(grep -c 'does not depend on any axioms' check.log || true)"
+          echo "audits using standard axioms: $(grep -c 'depends on axioms' check.log || true)"
+          echo "distinct axiom sets reported:"
+          grep -oE "depends on axioms: \[[^]]*\]" check.log | sort | uniq -c || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lean-check-log
+          path: check.log
+          if-no-files-found: ignore

@@ -18,6 +18,7 @@ establishment secret, but missed part of the traffic, can still reconstruct.
 |---|---|
 | [`PQR_Phase2J.lean`](PQR_Phase2J.lean) | Complete standalone Lean 4 source (Phase 2J), 276 theorem declarations and 219 `#print axioms` audits |
 | [`paper/PQR_Post-Quantum_Ratchet.pdf`](paper/PQR_Post-Quantum_Ratchet.pdf) | The paper. Appendix A maps each claim to its Lean declaration or marks it open |
+| [`python/`](python/) | Executable reference for the §7.5 continuation-authentication profile: `pqr_auth.py`, tests, public test vectors and a demo ([details](python/README.md)) |
 | `lakefile.lean`, `lean-toolchain` | Pinned build: Lean 4.3.0, Mathlib v4.3.0 |
 
 ## What is checked
@@ -68,6 +69,20 @@ lake exe cache get          # download prebuilt Mathlib
 lake build
 lake env lean PQR_Phase2J.lean   # prints the axiom audits
 ```
+
+### Python reference component
+
+Python 3.10+ and the standard library only.
+
+```bash
+cd python
+python3 demo.py
+python3 -m unittest -v test_pqr_auth.py
+```
+
+It is reference software for review and integration testing. It authenticates records;
+it does not encrypt payloads, deliver shared secrets between devices, or provide hardened
+key storage. `test_vectors.json` holds public fixtures, never operational secrets.
 
 ## Authors
 
